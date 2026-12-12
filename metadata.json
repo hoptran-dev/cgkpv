@@ -1,0 +1,6 @@
+{
+  "name": "Trình Chiếu Kinh Phụng Vụ",
+  "description": "Ứng dụng trình chiếu Các Giờ Kinh Phụng Vụ từ laptop lên tivi với giao diện trực quan, chữ lớn dễ đọc cho giáo dân, hỗ trợ nhập nhanh từ kpv.vn.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
