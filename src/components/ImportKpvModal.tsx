@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FileText, Link2, Loader2, X } from 'lucide-react';
 import type { HourId, LiturgicalSeason, LiturgySlide } from '../types/liturgy';
+import { fetchKpvSlidesClient } from '../utils/kpvClient';
 import { parseKpvTextToSlides } from '../utils/liturgyParser';
 
 interface ImportKpvModalProps {
@@ -58,25 +59,11 @@ export function ImportKpvModal({
 
     setIsLoading(true);
     try {
-      const response = await fetch('/api/fetch-kpv', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          url: trimmed,
-          hourId: targetHour,
-          dateOffset,
-        }),
+      const data = await fetchKpvSlidesClient({
+        url: trimmed,
+        hourId: targetHour,
+        dateOffset,
       });
-
-      const data = (await response.json()) as {
-        ok: boolean;
-        hourId?: HourId;
-        feastTitle?: string;
-        season?: LiturgicalSeason;
-        slides?: LiturgySlide[];
-        sourceLabel?: string;
-        message?: string;
-      };
 
       if (!data.ok || !data.slides || data.slides.length === 0) {
         setErrorMsg(data.message || 'Không thể tải giờ kinh từ đường dẫn này. Vui lòng kiểm tra lại link kpv.vn.');
@@ -92,7 +79,7 @@ export function ImportKpvModal({
       });
       onClose();
     } catch {
-      setErrorMsg('Không thể kết nối máy chủ tải giờ kinh. Vui lòng thử lại hoặc chuyển sang tab Dán văn bản.');
+      setErrorMsg('Không thể tải giờ kinh lúc này. Vui lòng thử lại hoặc chuyển sang tab Dán văn bản.');
     } finally {
       setIsLoading(false);
     }

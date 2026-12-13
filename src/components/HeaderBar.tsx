@@ -14,7 +14,7 @@ export function HeaderBar({
       <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:px-6 md:gap-8">
         {/* Zone 1: Single-element Brand Wordmark */}
         <a
-          href="/"
+          href="./"
           className="font-serif text-base font-semibold tracking-tight text-[#1F1C18] whitespace-nowrap shrink-0 sm:text-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#991B1B]"
         >
           Kinh Phụng Vụ TV

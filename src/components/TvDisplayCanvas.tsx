@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import type { HourId, LiturgySlide, SpeakerRole, TvDisplaySettings } from '../types/liturgy';
 import { getSpeakerLabel, LITURGICAL_SEASONS } from '../utils/liturgyParser';
 
-const MORNING_SANCTUARY_IMG = '/src/assets/images/sanctuary_morning_light_1797062749758.jpg';
-const EVENING_SANCTUARY_IMG = '/src/assets/images/sanctuary_evening_vespers_1797062749437.jpg';
+import morningSanctuaryImg from '../assets/images/sanctuary_morning_light_1797062749758.jpg';
+import eveningSanctuaryImg from '../assets/images/sanctuary_evening_vespers_1797062749437.jpg';
+
+const MORNING_SANCTUARY_IMG = morningSanctuaryImg;
+const EVENING_SANCTUARY_IMG = eveningSanctuaryImg;
 
 interface TvDisplayCanvasProps {
   hourId: HourId;

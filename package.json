@@ -8,6 +8,7 @@
     "build": "vite build",
     "start": "node server.ts",
     "preview": "vite preview",
+    "sync-kpv": "node scripts/fetch-kpv-cache.mjs",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"
   },
