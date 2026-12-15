@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import type { LiturgyHourDeck, LiturgySlide } from '../types/liturgy';
+import { parseSectionHeader } from '../utils/tvTypography';
 
 interface SlideSidebarProps {
   deck: LiturgyHourDeck;
@@ -147,6 +148,7 @@ function SlideListItem({
   onDelete,
 }: SlideListItemProps) {
   const num = String(index + 1).padStart(2, '0');
+  const headerParts = parseSectionHeader(slide.section);
 
   return (
     <div
@@ -168,12 +170,19 @@ function SlideListItem({
           {num}
         </span>
         <div className="min-w-0 flex-1">
-          <div
-            className={`truncate text-sm ${
-              isActive ? 'font-semibold text-[#1F1C18]' : 'font-medium text-[#2E2A24]'
-            }`}
-          >
-            {slide.section}
+          <div className="flex min-w-0 items-baseline gap-1.5">
+            <span
+              className={`shrink-0 text-sm ${
+                isActive ? 'font-semibold text-[#1F1C18]' : 'font-medium text-[#2E2A24]'
+              }`}
+            >
+              {headerParts.primary}
+            </span>
+            {headerParts.secondary && (
+              <span className="min-w-0 truncate text-xs italic text-[#7A7165]">
+                {headerParts.secondary}
+              </span>
+            )}
           </div>
           <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[#6B645A]">
             {previewText}

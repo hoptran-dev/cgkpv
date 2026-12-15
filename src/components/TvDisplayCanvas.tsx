@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { HourId, LiturgySlide, SpeakerRole, TvDisplaySettings } from '../types/liturgy';
-import { getSpeakerLabel, LITURGICAL_SEASONS } from '../utils/liturgyParser';
+import { LITURGICAL_SEASONS } from '../utils/liturgyParser';
+import {
+  computeFittedBodyFontSizeCqw,
+  formatLiturgicalDisplayText,
+  groupTabularRows,
+  parseSectionHeader,
+} from '../utils/tvTypography';
 
 import morningSanctuaryImg from '../assets/images/sanctuary_morning_light_1797062749758.jpg';
 import eveningSanctuaryImg from '../assets/images/sanctuary_evening_vespers_1797062749437.jpg';
@@ -64,17 +70,6 @@ function getRoleTextColor(role: SpeakerRole | undefined, isLightTheme: boolean):
     default:
       return 'text-[#D6D3CD]';
   }
-}
-
-function getDensityMultiplier(slide: LiturgySlide | null): number {
-  if (!slide || slide.lines.length === 0) return 1;
-  const totalChars = slide.lines.reduce((acc, l) => acc + l.text.length, 0);
-  const totalBreaks = slide.lines.reduce((acc, l) => acc + l.text.split('\n').length, 0);
-
-  if (totalChars > 420 || totalBreaks >= 8) return 0.72;
-  if (totalChars > 300 || totalBreaks >= 6) return 0.8;
-  if (totalChars > 210 || totalBreaks >= 5) return 0.88;
-  return 1;
 }
 
 export function TvDisplayCanvas({
@@ -185,27 +180,29 @@ export function TvDisplayCanvas({
   const isLightTheme = settings.tvTheme === 'parchment-warm';
   const isPhotoTheme = settings.tvTheme === 'photo-sanctuary';
   const baseScale = FONT_SCALE_NUM[settings.tvFontSize];
-  const densityMult = getDensityMultiplier(slide);
-  const bodySizeCqw = `${(baseScale.body * densityMult).toFixed(2)}cqw`;
-
-  const containerSurfaceClass = isLightTheme
-    ? 'bg-[#FBF6E9] text-[#29221A]'
-    : 'bg-[#101215] text-[#FAF8F4]';
-
-  const bodyFontClass = settings.tvFontFamily === 'serif' ? 'font-serif' : 'font-sans';
+  const isSerif = settings.tvFontFamily === 'serif';
 
   const isTabularSlide =
     slide?.layout === 'tabular' ||
     Boolean(slide?.lines.some((l) => Boolean(l.label)));
 
-  const hasLongLabels = Boolean(
-    slide?.lines.some((l) => {
-      const lbl = l.label ?? (settings.showRoleCues ? getSpeakerLabel(l.role) : '');
-      return lbl.length > 3;
-    }),
-  );
+  const fittedBodyCqw = computeFittedBodyFontSizeCqw({
+    slide,
+    baseBodyCqw: baseScale.body,
+    isSerif,
+    isTabular: isTabularSlide,
+    showRoleCues: settings.showRoleCues,
+  });
+  const bodySizeCqw = `${fittedBodyCqw.toFixed(2)}cqw`;
 
-  const labelColWidth = hasLongLabels ? '17cqw' : '7.5cqw';
+  const containerSurfaceClass = isLightTheme
+    ? 'bg-[#FBF6E9] text-[#29221A]'
+    : 'bg-[#101215] text-[#FAF8F4]';
+
+  const bodyFontClass = isSerif ? 'font-serif' : 'font-sans';
+  const headerParts = parseSectionHeader(slide?.section || hourName);
+  const tabularBlocks =
+    slide && isTabularSlide ? groupTabularRows(slide.lines, settings.showRoleCues) : [];
 
   return (
     <div
@@ -232,21 +229,45 @@ export function TvDisplayCanvas({
       )}
 
       <div className="relative z-10 flex h-full w-full flex-col px-[6.5%] py-[5%]">
-        {/* Top liturgical section header — clean section name only (Hình 2) */}
+        {/* Top liturgical section header — distinct primary (text chính) and secondary (text phụ) hierarchy */}
         <div
           className={`flex items-baseline justify-between gap-[2cqw] border-b pb-[1.5cqw] ${
             isLightTheme ? 'border-[#E2D8C4]' : 'border-white/12'
           }`}
         >
-          <span
-            className="min-w-0 truncate font-semibold tracking-wide"
-            style={{
-              fontSize: `${baseScale.section}cqw`,
-              color: isLightTheme ? seasonInfo.tvAccentLight : seasonInfo.tvAccentDark,
-            }}
-          >
-            {slide?.section || hourName}
-          </span>
+          <div className="flex min-w-0 items-baseline gap-[0.95cqw]">
+            <span
+              className="shrink-0 font-semibold tracking-wide"
+              style={{
+                fontSize: `${baseScale.section}cqw`,
+                color: isLightTheme ? seasonInfo.tvAccentLight : seasonInfo.tvAccentDark,
+              }}
+            >
+              {headerParts.primary}
+            </span>
+
+            {headerParts.secondary && (
+              <>
+                {!headerParts.secondary.startsWith('(') && (
+                  <span
+                    aria-hidden="true"
+                    className={`shrink-0 ${isLightTheme ? 'text-[#B8AC99]' : 'text-white/30'}`}
+                    style={{ fontSize: `${(baseScale.section * 0.82).toFixed(2)}cqw` }}
+                  >
+                    —
+                  </span>
+                )}
+                <span
+                  className={`min-w-0 truncate font-normal italic ${
+                    isLightTheme ? 'text-[#6B645A]' : 'text-white/70'
+                  }`}
+                  style={{ fontSize: `${(baseScale.section * 0.82).toFixed(2)}cqw` }}
+                >
+                  {headerParts.secondary}
+                </span>
+              </>
+            )}
+          </div>
 
           <span
             className={`shrink-0 font-medium ${isLightTheme ? 'text-[#6B645A]' : 'text-white/60'}`}
@@ -256,58 +277,65 @@ export function TvDisplayCanvas({
           </span>
         </div>
 
-        {/* Center prayer text (maximizes full open space with Hình 1 footer removed) */}
+        {/* Center prayer text */}
         <div className="flex flex-1 flex-col justify-center py-[2.2cqw]">
           {slide && slide.lines.length > 0 ? (
             isTabularSlide ? (
-              /* Two-column liturgical layout for Giáo đầu (Hình 5), Xướng đáp (Hình 3), ĐC */
-              <div className={`space-y-[1.85cqw] ${bodyFontClass}`}>
-                {slide.lines.map((line, idx) => {
-                  const explicitLabel = line.label ?? (settings.showRoleCues ? getSpeakerLabel(line.role) : '');
-                  const showLabel = settings.showRoleCues ? explicitLabel : line.label === '*' || line.label === 'XĐ' || line.label === 'X' || line.label === 'ĐC' ? line.label : '';
-
+              /* Compact per-block two-column layout so ĐC sits snugly next to its text */
+              <div className={`space-y-[2.2cqw] ${bodyFontClass}`}>
+                {tabularBlocks.map((block, blockIdx) => {
+                  const colGapClass =
+                    block.maxLabelChars <= 3 ? 'gap-x-[1.5cqw]' : 'gap-x-[2.1cqw]';
                   return (
                     <div
-                      key={`${slide.id}-row-${idx}`}
-                      className={`grid items-baseline gap-x-[2.2cqw] ${
-                        line.gapBefore ? 'pt-[2.4cqw]' : ''
-                      }`}
+                      key={`${slide.id}-block-${blockIdx}`}
+                      className={`grid items-baseline gap-y-[1.45cqw] ${colGapClass}`}
                       style={{
-                        gridTemplateColumns: showLabel ? `${labelColWidth} 1fr` : '1fr',
+                        gridTemplateColumns: block.hasLabels ? 'max-content 1fr' : '1fr',
                       }}
                     >
-                      {showLabel && (
-                        <span
-                          className={`font-sans font-semibold not-italic ${getRoleTextColor(
-                            line.role,
-                            isLightTheme,
-                          )}`}
-                          style={{
-                            fontSize: `calc(${bodySizeCqw} * 0.78)`,
-                            lineHeight: 1.4,
-                          }}
-                        >
-                          {showLabel}
-                        </span>
-                      )}
-                      <p
-                        className={`whitespace-pre-line tracking-[0.01em] [text-wrap:pretty] ${
-                          line.isItalic ? 'italic' : ''
-                        } ${line.isBold ? 'font-bold' : isLightTheme ? 'font-medium' : 'font-normal'}`}
-                        style={{
-                          fontSize: bodySizeCqw,
-                          lineHeight: 1.42,
-                        }}
-                      >
-                        {line.text}
-                      </p>
+                      {block.rows.map((row) => (
+                        <div key={`${slide.id}-row-${row.originalIndex}`} className="contents">
+                          {block.hasLabels && (
+                            <span
+                              className={`font-sans font-semibold not-italic whitespace-nowrap ${getRoleTextColor(
+                                row.line.role,
+                                isLightTheme,
+                              )}`}
+                              style={{
+                                fontSize: `calc(${bodySizeCqw} * 0.78)`,
+                                lineHeight: 1.4,
+                              }}
+                            >
+                              {row.label}
+                            </span>
+                          )}
+                          <p
+                            className={`whitespace-pre-line tracking-[0.01em] [text-wrap:balance] ${
+                              row.line.isItalic ? 'italic' : ''
+                            } ${
+                              row.line.isBold
+                                ? 'font-bold'
+                                : isLightTheme
+                                  ? 'font-medium'
+                                  : 'font-normal'
+                            }`}
+                            style={{
+                              fontSize: bodySizeCqw,
+                              lineHeight: 1.42,
+                            }}
+                          >
+                            {formatLiturgicalDisplayText(row.line.text)}
+                          </p>
+                        </div>
+                      ))}
                     </div>
                   );
                 })}
               </div>
             ) : slide.layout === 'intercession' ? (
               /* Lời cầu layout — 2 đoạn per slide with italic response (Hình 4) */
-              <div className={`space-y-[2.6cqw] ${bodyFontClass}`}>
+              <div className={`space-y-[2.4cqw] ${bodyFontClass}`}>
                 {slide.lines.map((line, idx) => (
                   <p
                     key={`${slide.id}-inter-${idx}`}
@@ -318,16 +346,14 @@ export function TvDisplayCanvas({
                         ? isLightTheme
                           ? 'text-[#3D3126]'
                           : 'text-[#FDE68A]'
-                        : isLightTheme
-                          ? 'font-normal'
-                          : 'font-normal'
+                        : 'font-normal'
                     }`}
                     style={{
                       fontSize: bodySizeCqw,
                       lineHeight: 1.46,
                     }}
                   >
-                    {line.text}
+                    {formatLiturgicalDisplayText(line.text)}
                   </p>
                 ))}
               </div>
@@ -347,7 +373,7 @@ export function TvDisplayCanvas({
                       lineHeight: 1.44,
                     }}
                   >
-                    {line.text}
+                    {formatLiturgicalDisplayText(line.text)}
                   </p>
                 ))}
               </div>

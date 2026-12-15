@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Check,
   ChevronLeft,
   ChevronRight,
-  Copy,
-  ExternalLink,
   Eye,
   EyeOff,
   Maximize2,
@@ -80,7 +77,6 @@ function PresenterWorkspace() {
     targetIndex: number;
   }>({ open: false, mode: 'create', targetIndex: 0 });
   const [isDirectFullscreen, setIsDirectFullscreen] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
 
   const decks = useMemo(() => {
     const merged: Record<HourId, LiturgyHourDeck> = { ...BUILTIN_LITURGY_HOURS };
@@ -283,17 +279,6 @@ function PresenterWorkspace() {
     setSlideIndex((prev) => clampSlideIndex(prev >= indexToDelete ? prev - 1 : prev, slidesCopy.length));
   };
 
-  const handleCopyTvUrl = async () => {
-    const tvUrl = `${window.location.origin}${window.location.pathname}?mode=tv`;
-    try {
-      await navigator.clipboard.writeText(tvUrl);
-      setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 2000);
-    } catch {
-      setCopiedLink(false);
-    }
-  };
-
   return (
     <div className="min-h-screen bg-[#F7F5F0] text-[#1F1C18]">
       <HeaderBar
@@ -364,7 +349,7 @@ function PresenterWorkspace() {
             aria-label="Bàn điều khiển màn hình Tivi"
             className="order-1 space-y-4 lg:order-2"
           >
-            {/* Live Monitor Header + TV Window Actions */}
+            {/* Live Monitor Header */}
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2 text-sm text-[#575047]">
                 <h1 className="font-serif text-lg font-semibold text-[#1F1C18]">
@@ -386,35 +371,6 @@ function PresenterWorkspace() {
                       ? 'Đang ở Màn hình chờ'
                       : 'Đang tắt màn hình đen'}
                 </span>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <a
-                  href="?mode=tv"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#DCD5C7] bg-white px-3.5 py-1.5 text-sm font-medium text-[#1F1C18] transition-colors hover:border-[#991B1B]/40 hover:text-[#991B1B] whitespace-nowrap shrink-0"
-                >
-                  <span>Mở cửa sổ Tivi riêng</span>
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
-                <button
-                  type="button"
-                  onClick={handleCopyTvUrl}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#DCD5C7] bg-white px-3 py-1.5 text-sm font-medium text-[#575047] transition-colors hover:bg-[#FAF8F4] hover:text-[#1F1C18] whitespace-nowrap shrink-0"
-                >
-                  {copiedLink ? (
-                    <>
-                      <Check className="h-3.5 w-3.5 text-[#166534]" aria-hidden="true" />
-                      <span>Đã chép link</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Chép link TV</span>
-                    </>
-                  )}
-                </button>
               </div>
             </div>
 
@@ -697,7 +653,7 @@ function PresenterWorkspace() {
       {/* Direct Fullscreen Projection Overlay */}
       {isDirectFullscreen && (
         <div
-          className="group fixed inset-0 z-50 flex items-center justify-center bg-[#07080A]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#07080A]"
           role="dialog"
           aria-modal="true"
           aria-label="Chế độ trình chiếu toàn màn hình Tivi"
@@ -714,66 +670,72 @@ function PresenterWorkspace() {
             />
           </div>
 
-          <div className="fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-white/15 bg-[#111215]/90 px-3 py-2 text-white shadow-2xl backdrop-blur-md transition-opacity duration-200 sm:opacity-35 sm:hover:opacity-100 focus-within:opacity-100">
-            <button
-              type="button"
-              onClick={handlePrevSlide}
-              disabled={safeSlideIndex === 0}
-              aria-label="Trang trước"
-              className="inline-flex min-h-[40px] items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium hover:bg-white/10 disabled:opacity-35 whitespace-nowrap"
-            >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              <span>Trước</span>
-            </button>
+          {/* Hình 3: Hidden completely until mouse hovers near the bottom bar */}
+          <div className="group/bottom-bar fixed inset-x-0 bottom-0 z-50 flex justify-center pt-10 pb-5">
+            <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-[#111215]/90 px-3 py-2 text-white opacity-0 shadow-2xl backdrop-blur-md transition-opacity duration-200 group-hover/bottom-bar:opacity-100 focus-within:opacity-100">
+              <button
+                type="button"
+                onClick={handlePrevSlide}
+                disabled={safeSlideIndex === 0}
+                aria-label="Trang trước"
+                className="inline-flex min-h-[40px] items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium hover:bg-white/10 disabled:opacity-35 whitespace-nowrap"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                <span>Trước</span>
+              </button>
 
-            <span className="px-2 font-mono text-xs tabular-nums text-white/75">
-              {formatSlideCounter(safeSlideIndex, activeDeck.slides.length)}
-            </span>
+              <span className="px-2 font-mono text-xs tabular-nums text-white/75">
+                {formatSlideCounter(safeSlideIndex, activeDeck.slides.length)}
+              </span>
 
-            <button
-              type="button"
-              onClick={handleNextSlide}
-              disabled={safeSlideIndex >= activeDeck.slides.length - 1}
-              aria-label="Trang tiếp theo"
-              className="inline-flex min-h-[40px] items-center gap-1 rounded-lg bg-[#991B1B] px-3.5 py-1.5 text-sm font-semibold hover:bg-[#B91C1C] disabled:opacity-35 whitespace-nowrap"
-            >
-              <span>Tiếp</span>
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+              <button
+                type="button"
+                onClick={handleNextSlide}
+                disabled={safeSlideIndex >= activeDeck.slides.length - 1}
+                aria-label="Trang tiếp theo"
+                className="inline-flex min-h-[40px] items-center gap-1 rounded-lg bg-[#991B1B] px-3.5 py-1.5 text-sm font-semibold hover:bg-[#B91C1C] disabled:opacity-35 whitespace-nowrap"
+              >
+                <span>Tiếp</span>
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
 
-            <div className="mx-1 h-5 w-[1px] bg-white/15" aria-hidden="true" />
+              <div className="mx-1 h-5 w-[1px] bg-white/15" aria-hidden="true" />
 
-            <button
-              type="button"
-              onClick={() =>
-                updateSettings({
-                  screenState: settings.screenState === 'standby' ? 'live' : 'standby',
-                })
-              }
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-white/85 hover:bg-white/10 whitespace-nowrap"
-            >
-              <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{settings.screenState === 'standby' ? 'Hiện kinh' : 'Màn hình chờ'}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() =>
+                  updateSettings({
+                    screenState: settings.screenState === 'standby' ? 'live' : 'standby',
+                  })
+                }
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-white/85 hover:bg-white/10 whitespace-nowrap"
+              >
+                <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{settings.screenState === 'standby' ? 'Hiện kinh' : 'Màn hình chờ'}</span>
+              </button>
 
+              <button
+                type="button"
+                onClick={() => void exitDirectFullscreen()}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-white/20 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/10 whitespace-nowrap"
+              >
+                <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Thoát (Esc)</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Hình 2: Hidden completely until mouse hovers near the top-right corner */}
+          <div className="group/top-right fixed top-0 right-0 z-50 p-4">
             <button
               type="button"
               onClick={() => void exitDirectFullscreen()}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-white/20 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/10 whitespace-nowrap"
+              aria-label="Thu nhỏ khỏi toàn màn hình"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#111215]/80 text-white/80 opacity-0 transition-opacity duration-200 hover:bg-[#111215] hover:text-white group-hover/top-right:opacity-100 focus-visible:opacity-100"
             >
-              <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Thoát (Esc)</span>
+              <Maximize2 className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => void exitDirectFullscreen()}
-            aria-label="Thu nhỏ khỏi toàn màn hình"
-            className="fixed top-4 right-4 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#111215]/70 text-white/70 opacity-0 transition-opacity hover:bg-[#111215] hover:text-white group-hover:opacity-100 focus-visible:opacity-100"
-          >
-            <Maximize2 className="h-4 w-4" aria-hidden="true" />
-          </button>
         </div>
       )}
 

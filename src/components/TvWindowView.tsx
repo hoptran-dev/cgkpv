@@ -56,7 +56,7 @@ export function TvWindowView() {
   };
 
   return (
-    <main className="group relative flex min-h-screen w-screen items-center justify-center bg-[#07080A]">
+    <main className="relative flex min-h-screen w-screen items-center justify-center bg-[#07080A]">
       <div className="w-full max-w-[177.78vh]">
         <TvDisplayCanvas
           hourId={payload.hourId}
@@ -69,12 +69,12 @@ export function TvWindowView() {
         />
       </div>
 
-      {/* Subtle hover-only fullscreen toggle for the TV operator */}
-      <div className="fixed right-5 bottom-5 z-20 opacity-0 transition-opacity duration-200 group-hover:opacity-100 focus-within:opacity-100">
+      {/* Completely hidden until mouse moves into the bottom-right corner */}
+      <div className="group/tv-corner fixed right-0 bottom-0 z-20 p-5">
         <button
           type="button"
           onClick={toggleFullscreen}
-          className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-white/20 bg-[#111215]/85 px-4 py-2 text-xs font-medium text-white backdrop-blur-sm hover:bg-[#1E2025]"
+          className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-white/20 bg-[#111215]/85 px-4 py-2 text-xs font-medium text-white opacity-0 backdrop-blur-sm transition-opacity duration-200 hover:bg-[#1E2025] group-hover/tv-corner:opacity-100 focus-visible:opacity-100"
         >
           {isFullscreen ? (
             <>
