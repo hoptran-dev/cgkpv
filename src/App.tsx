@@ -7,6 +7,7 @@ import {
   Maximize2,
   Minimize2,
   Moon,
+  Palette,
   Pencil,
 } from 'lucide-react';
 import {
@@ -20,12 +21,21 @@ import type {
   LiturgyHourDeck,
   LiturgySlide,
   PresentationSyncPayload,
+  RgbColor,
   TvDisplaySettings,
   TvFontFamily,
   TvFontSize,
   TvScreenState,
   TvTheme,
 } from './types/liturgy';
+import {
+  clampRgbChannel,
+  CUSTOM_TV_COLOR_SWATCHES,
+  hexToRgb,
+  normalizeRgb,
+  rgbToCss,
+  rgbToHex,
+} from './utils/colorContrast';
 import {
   clampSlideIndex,
   formatSlideCounter,
@@ -157,6 +167,19 @@ function PresenterWorkspace() {
       // Ignore fullscreen exit errors
     }
   }, []);
+
+  // Lock page scrolling during fullscreen presentation so no browser scrollbar appears (Hình 3)
+  useEffect(() => {
+    if (!isDirectFullscreen) return;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, [isDirectFullscreen]);
 
   // Keyboard shortcuts for effortless projection during liturgy
   useEffect(() => {
@@ -447,117 +470,226 @@ function PresenterWorkspace() {
             </div>
 
             {/* Quick Readability Toolbar */}
-            <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#E5E0D5] bg-white p-4 md:grid-cols-2 xl:grid-cols-[1.05fr_1.35fr_0.85fr_0.85fr]">
-              <div>
-                <span className="block text-xs font-medium text-[#6B645A]">Cỡ chữ trên Tivi</span>
-                <div className="mt-2 grid grid-cols-4 gap-1 rounded-lg bg-[#F3EFE8] p-1">
-                  {(
-                    [
-                      { id: 'sm', label: 'Nhỏ' },
-                      { id: 'md', label: 'Vừa' },
-                      { id: 'lg', label: 'Lớn' },
-                      { id: 'xl', label: 'Rất lớn' },
-                    ] as Array<{ id: TvFontSize; label: string }>
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => updateSettings({ tvFontSize: opt.id })}
-                      aria-pressed={settings.tvFontSize === opt.id}
-                      className={`min-h-[36px] rounded-md px-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                        settings.tvFontSize === opt.id
-                          ? 'bg-white text-[#1F1C18] shadow-xs'
-                          : 'text-[#5C554B] hover:text-[#1F1C18]'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+            <div className="space-y-4 rounded-xl border border-[#E5E0D5] bg-white p-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[0.95fr_1.65fr_0.8fr_0.8fr]">
+                <div>
+                  <span className="block text-xs font-medium text-[#6B645A]">Cỡ chữ trên Tivi</span>
+                  <div className="mt-2 grid grid-cols-4 gap-1 rounded-lg bg-[#F3EFE8] p-1">
+                    {(
+                      [
+                        { id: 'sm', label: 'Nhỏ' },
+                        { id: 'md', label: 'Vừa' },
+                        { id: 'lg', label: 'Lớn' },
+                        { id: 'xl', label: 'Rất lớn' },
+                      ] as Array<{ id: TvFontSize; label: string }>
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => updateSettings({ tvFontSize: opt.id })}
+                        aria-pressed={settings.tvFontSize === opt.id}
+                        className={`min-h-[36px] rounded-md px-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                          settings.tvFontSize === opt.id
+                            ? 'bg-white text-[#1F1C18] shadow-xs'
+                            : 'text-[#5C554B] hover:text-[#1F1C18]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <span className="block text-xs font-medium text-[#6B645A]">Nền màn hình Tivi</span>
-                <div className="mt-2 flex items-center gap-1 rounded-lg bg-[#F3EFE8] p-1">
-                  {(
-                    [
-                      { id: 'sanctuary-dark', label: 'Tối êm' },
-                      { id: 'parchment-warm', label: 'Giấy kem' },
-                      { id: 'photo-sanctuary', label: 'Thánh đường' },
-                    ] as Array<{ id: TvTheme; label: string }>
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => updateSettings({ tvTheme: opt.id })}
-                      aria-pressed={settings.tvTheme === opt.id}
-                      className={`min-h-[36px] flex-1 rounded-md px-2 text-xs font-medium transition-colors whitespace-nowrap ${
-                        settings.tvTheme === opt.id
-                          ? 'bg-white text-[#1F1C18] shadow-xs'
-                          : 'text-[#5C554B] hover:text-[#1F1C18]'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+                <div>
+                  <span className="block text-xs font-medium text-[#6B645A]">Nền màn hình Tivi</span>
+                  <div className="mt-2 flex items-center gap-1 rounded-lg bg-[#F3EFE8] p-1">
+                    {(
+                      [
+                        { id: 'sanctuary-dark', label: 'Tối êm' },
+                        { id: 'parchment-warm', label: 'Giấy kem' },
+                        { id: 'photo-sanctuary', label: 'Thánh đường' },
+                        { id: 'custom-color', label: 'Tùy màu' },
+                      ] as Array<{ id: TvTheme; label: string }>
+                    ).map((opt) => {
+                      const active = settings.tvTheme === opt.id;
+                      const customRgb = normalizeRgb(settings.customBgRgb);
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => updateSettings({ tvTheme: opt.id })}
+                          aria-pressed={active}
+                          className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                            active
+                              ? 'bg-white text-[#1F1C18] shadow-xs'
+                              : 'text-[#5C554B] hover:text-[#1F1C18]'
+                          }`}
+                        >
+                          {opt.id === 'custom-color' && (
+                            <span
+                              className="h-3 w-3 shrink-0 rounded-full border border-black/20"
+                              style={{ backgroundColor: rgbToCss(customRgb) }}
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <span className="block text-xs font-medium text-[#6B645A]">Kiểu chữ dễ đọc</span>
-                <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-[#F3EFE8] p-1">
-                  {(
-                    [
-                      { id: 'sans', label: 'Không chân' },
-                      { id: 'serif', label: 'Có chân' },
-                    ] as Array<{ id: TvFontFamily; label: string }>
-                  ).map((opt) => (
+                <div>
+                  <span className="block text-xs font-medium text-[#6B645A]">Kiểu chữ dễ đọc</span>
+                  <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-[#F3EFE8] p-1">
+                    {(
+                      [
+                        { id: 'sans', label: 'Không chân' },
+                        { id: 'serif', label: 'Có chân' },
+                      ] as Array<{ id: TvFontFamily; label: string }>
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => updateSettings({ tvFontFamily: opt.id })}
+                        aria-pressed={settings.tvFontFamily === opt.id}
+                        className={`min-h-[36px] rounded-md px-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                          settings.tvFontFamily === opt.id
+                            ? 'bg-white text-[#1F1C18] shadow-xs'
+                            : 'text-[#5C554B] hover:text-[#1F1C18]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block text-xs font-medium text-[#6B645A]">Nhãn Chủ sự / Cộng đoàn</span>
+                  <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-[#F3EFE8] p-1">
                     <button
-                      key={opt.id}
                       type="button"
-                      onClick={() => updateSettings({ tvFontFamily: opt.id })}
-                      aria-pressed={settings.tvFontFamily === opt.id}
+                      onClick={() => updateSettings({ showRoleCues: true })}
+                      aria-pressed={settings.showRoleCues}
                       className={`min-h-[36px] rounded-md px-2 text-xs font-medium transition-colors whitespace-nowrap ${
-                        settings.tvFontFamily === opt.id
+                        settings.showRoleCues
                           ? 'bg-white text-[#1F1C18] shadow-xs'
                           : 'text-[#5C554B] hover:text-[#1F1C18]'
                       }`}
                     >
-                      {opt.label}
+                      Hiện nhãn
                     </button>
-                  ))}
+                    <button
+                      type="button"
+                      onClick={() => updateSettings({ showRoleCues: false })}
+                      aria-pressed={!settings.showRoleCues}
+                      className={`min-h-[36px] rounded-md px-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                        !settings.showRoleCues
+                          ? 'bg-white text-[#1F1C18] shadow-xs'
+                          : 'text-[#5C554B] hover:text-[#1F1C18]'
+                      }`}
+                    >
+                      Ẩn nhãn
+                    </button>
+                  </div>
                 </div>
               </div>
 
-              <div>
-                <span className="block text-xs font-medium text-[#6B645A]">Nhãn Chủ sự / Cộng đoàn</span>
-                <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-[#F3EFE8] p-1">
-                  <button
-                    type="button"
-                    onClick={() => updateSettings({ showRoleCues: true })}
-                    aria-pressed={settings.showRoleCues}
-                    className={`min-h-[36px] rounded-md px-2 text-xs font-medium transition-colors whitespace-nowrap ${
-                      settings.showRoleCues
-                        ? 'bg-white text-[#1F1C18] shadow-xs'
-                        : 'text-[#5C554B] hover:text-[#1F1C18]'
-                    }`}
+              {/* Custom RGB & Color Palette Picker Panel */}
+              {settings.tvTheme === 'custom-color' && (() => {
+                const rgb = normalizeRgb(settings.customBgRgb);
+                const hex = rgbToHex(rgb);
+                const updateChannel = (channel: keyof RgbColor, raw: string) => {
+                  const num = raw === '' ? 0 : Number(raw);
+                  updateSettings({
+                    tvTheme: 'custom-color',
+                    customBgRgb: { ...rgb, [channel]: clampRgbChannel(num) },
+                  });
+                };
+
+                return (
+                  <div
+                    data-testid="custom-color-panel"
+                    className="flex flex-col gap-3 border-t border-[#ECE7DD] pt-3.5 lg:flex-row lg:items-center lg:justify-between"
                   >
-                    Hiện nhãn
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => updateSettings({ showRoleCues: false })}
-                    aria-pressed={!settings.showRoleCues}
-                    className={`min-h-[36px] rounded-md px-2 text-xs font-medium transition-colors whitespace-nowrap ${
-                      !settings.showRoleCues
-                        ? 'bg-white text-[#1F1C18] shadow-xs'
-                        : 'text-[#5C554B] hover:text-[#1F1C18]'
-                    }`}
-                  >
-                    Ẩn nhãn
-                  </button>
-                </div>
-              </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#DCD5C7] bg-[#FAF8F4] px-3 py-1.5 text-xs font-medium text-[#1F1C18] transition-colors hover:border-[#991B1B]/40">
+                        <Palette className="h-3.5 w-3.5 text-[#991B1B]" aria-hidden="true" />
+                        <span>Bảng màu</span>
+                        <input
+                          type="color"
+                          aria-label="Chọn màu nền Tivi từ bảng màu"
+                          value={hex}
+                          onChange={(e) => {
+                            const next = hexToRgb(e.target.value);
+                            if (next) {
+                              updateSettings({ tvTheme: 'custom-color', customBgRgb: next });
+                            }
+                          }}
+                          className="h-6 w-7 cursor-pointer rounded border-0 bg-transparent p-0"
+                        />
+                      </label>
+
+                      <div className="flex items-center gap-2">
+                        {(['r', 'g', 'b'] as Array<keyof RgbColor>).map((channel) => (
+                          <label
+                            key={channel}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCD5C7] bg-[#FAF8F4] px-2.5 py-1 text-xs font-medium text-[#575047]"
+                          >
+                            <span className="font-mono font-semibold uppercase text-[#1F1C18]">
+                              {channel}
+                            </span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={255}
+                              inputMode="numeric"
+                              aria-label={`Giá trị màu ${channel.toUpperCase()} (0 đến 255)`}
+                              value={rgb[channel]}
+                              onChange={(e) => updateChannel(channel, e.target.value)}
+                              className="w-12 rounded bg-white px-1.5 py-0.5 text-center font-mono text-xs tabular-nums text-[#1F1C18] focus:outline-1 focus:outline-[#991B1B]"
+                            />
+                          </label>
+                        ))}
+                        <span className="font-mono text-xs uppercase text-[#6B645A]">
+                          {hex}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs text-[#6B645A]">Gợi ý:</span>
+                      {CUSTOM_TV_COLOR_SWATCHES.map((swatch) => {
+                        const isSelected =
+                          rgb.r === swatch.rgb.r &&
+                          rgb.g === swatch.rgb.g &&
+                          rgb.b === swatch.rgb.b;
+                        return (
+                          <button
+                            key={swatch.name}
+                            type="button"
+                            title={`${swatch.name} (RGB ${swatch.rgb.r}, ${swatch.rgb.g}, ${swatch.rgb.b})`}
+                            aria-label={`Chọn màu ${swatch.name}`}
+                            onClick={() =>
+                              updateSettings({
+                                tvTheme: 'custom-color',
+                                customBgRgb: { ...swatch.rgb },
+                              })
+                            }
+                            className={`h-6 w-6 rounded-full border transition-transform hover:scale-110 ${
+                              isSelected
+                                ? 'ring-2 ring-[#991B1B] ring-offset-2 border-black/25'
+                                : 'border-black/20'
+                            }`}
+                            style={{ backgroundColor: rgbToCss(swatch.rgb) }}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Bottom Split: Next Slide Preview & Liturgical Note / Shortcuts */}
@@ -653,7 +785,7 @@ function PresenterWorkspace() {
       {/* Direct Fullscreen Projection Overlay */}
       {isDirectFullscreen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#07080A]"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[#07080A]"
           role="dialog"
           aria-modal="true"
           aria-label="Chế độ trình chiếu toàn màn hình Tivi"

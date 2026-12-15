@@ -58,13 +58,20 @@ export interface LiturgyHourDeck {
   updatedAt?: string;
 }
 
-export type TvTheme = 'sanctuary-dark' | 'parchment-warm' | 'photo-sanctuary';
+export interface RgbColor {
+  r: number;
+  g: number;
+  b: number;
+}
+
+export type TvTheme = 'sanctuary-dark' | 'parchment-warm' | 'photo-sanctuary' | 'custom-color';
 export type TvFontSize = 'sm' | 'md' | 'lg' | 'xl';
 export type TvFontFamily = 'sans' | 'serif';
 export type TvScreenState = 'live' | 'standby' | 'blackout';
 
 export interface TvDisplaySettings {
   tvTheme: TvTheme;
+  customBgRgb: RgbColor;
   tvFontSize: TvFontSize;
   tvFontFamily: TvFontFamily;
   screenState: TvScreenState;

@@ -55,8 +55,19 @@ export function TvWindowView() {
     }
   };
 
+  useEffect(() => {
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, []);
+
   return (
-    <main className="relative flex min-h-screen w-screen items-center justify-center bg-[#07080A]">
+    <main className="relative flex h-screen w-screen items-center justify-center overflow-hidden bg-[#07080A]">
       <div className="w-full max-w-[177.78vh]">
         <TvDisplayCanvas
           hourId={payload.hourId}

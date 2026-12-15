@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { HourId, LiturgySlide, SpeakerRole, TvDisplaySettings } from '../types/liturgy';
+import { isLightRgb, normalizeRgb, rgbToCss } from '../utils/colorContrast';
 import { LITURGICAL_SEASONS } from '../utils/liturgyParser';
 import {
   computeFittedBodyFontSizeCqw,
@@ -80,15 +81,7 @@ export function TvDisplayCanvas({
   settings,
   className = '',
 }: TvDisplayCanvasProps) {
-  const [nowText, setNowText] = useState(() => formatVietnamClock(new Date()));
   const [imgFailed, setImgFailed] = useState(false);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setNowText(formatVietnamClock(new Date()));
-    }, 15000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   const isEveningHour = hourId === 'kinh-chieu' || hourId === 'kinh-toi';
   const backdropSrc = isEveningHour ? EVENING_SANCTUARY_IMG : MORNING_SANCTUARY_IMG;
@@ -126,16 +119,7 @@ export function TvDisplayCanvas({
           aria-hidden="true"
         />
 
-        <div className="relative z-10 flex h-full w-full flex-col items-center justify-between px-[7%] py-[6%] text-center">
-          <div
-            className="flex items-center gap-[1.5cqw] font-medium tracking-[0.14em] text-[#E7DFD3]/90 uppercase"
-            style={{ fontSize: '1.45cqw' }}
-          >
-            <span>{settings.parishName || 'Cộng Đoàn Phụng Vụ'}</span>
-            <span aria-hidden="true">·</span>
-            <span>{seasonInfo.name}</span>
-          </div>
-
+        <div className="relative z-10 flex h-full w-full flex-col items-center justify-center px-[7%] py-[6%] text-center">
           <div className="flex max-w-[84%] flex-col items-center">
             <div
               className="mb-[2.2cqw] h-[1px] w-[10cqw]"
@@ -165,19 +149,20 @@ export function TvDisplayCanvas({
           </div>
 
           <div
-            className="flex items-center gap-[2cqw] font-mono tabular-nums text-[#E5DDD0]/85"
-            style={{ fontSize: '1.65cqw' }}
+            className="absolute bottom-[6%] left-1/2 -translate-x-1/2 font-mono tracking-[0.06em] text-[#E5DDD0]/80 whitespace-nowrap"
+            style={{ fontSize: '1.55cqw' }}
           >
-            <span>{nowText}</span>
-            <span aria-hidden="true">·</span>
-            <span>Các Giờ Kinh Phụng Vụ</span>
+            Các Giờ Kinh Phụng Vụ
           </div>
         </div>
       </div>
     );
   }
 
-  const isLightTheme = settings.tvTheme === 'parchment-warm';
+  const isCustomColor = settings.tvTheme === 'custom-color';
+  const customRgb = normalizeRgb(settings.customBgRgb);
+  const isLightTheme =
+    settings.tvTheme === 'parchment-warm' || (isCustomColor && isLightRgb(customRgb));
   const isPhotoTheme = settings.tvTheme === 'photo-sanctuary';
   const baseScale = FONT_SCALE_NUM[settings.tvFontSize];
   const isSerif = settings.tvFontFamily === 'serif';
@@ -195,9 +180,13 @@ export function TvDisplayCanvas({
   });
   const bodySizeCqw = `${fittedBodyCqw.toFixed(2)}cqw`;
 
-  const containerSurfaceClass = isLightTheme
-    ? 'bg-[#FBF6E9] text-[#29221A]'
-    : 'bg-[#101215] text-[#FAF8F4]';
+  const containerSurfaceClass = isCustomColor
+    ? isLightTheme
+      ? 'text-[#241E17]'
+      : 'text-[#FAF8F4]'
+    : isLightTheme
+      ? 'bg-[#FBF6E9] text-[#29221A]'
+      : 'bg-[#101215] text-[#FAF8F4]';
 
   const bodyFontClass = isSerif ? 'font-serif' : 'font-sans';
   const headerParts = parseSectionHeader(slide?.section || hourName);
@@ -210,6 +199,7 @@ export function TvDisplayCanvas({
       data-screen-state="live"
       data-tv-theme={settings.tvTheme}
       data-tv-font-size={settings.tvFontSize}
+      style={isCustomColor ? { backgroundColor: rgbToCss(customRgb) } : undefined}
       className={`tv-stage relative aspect-video w-full overflow-hidden select-none transition-colors duration-200 ${containerSurfaceClass} ${className}`}
     >
       {isPhotoTheme && !imgFailed && (
@@ -390,10 +380,4 @@ export function TvDisplayCanvas({
       </div>
     </div>
   );
-}
-
-function formatVietnamClock(date: Date): string {
-  const hh = String(date.getHours()).padStart(2, '0');
-  const mm = String(date.getMinutes()).padStart(2, '0');
-  return `${hh}:${mm}`;
 }

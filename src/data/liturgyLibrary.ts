@@ -2,6 +2,7 @@ import type { HourId, LiturgyHourDeck, TvDisplaySettings } from '../types/liturg
 
 export const DEFAULT_TV_SETTINGS: TvDisplaySettings = {
   tvTheme: 'sanctuary-dark',
+  customBgRgb: { r: 22, g: 34, b: 56 },
   tvFontSize: 'lg',
   tvFontFamily: 'sans',
   screenState: 'live',
